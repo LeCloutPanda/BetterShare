@@ -1,32 +1,20 @@
-const defaultMappings = `twitter.com:fxtwitter.com:true
-x.com:fxtwitter.com:true
-instagram.com:ddinstagram.com:true
-tumblr.com:tpmblr.com:true
-reddit.com:rxddit.com:true
-furaffinity.net:true
-bsky.app:fxbsky.app:true
-tiktok.com:vxtiktok.com:true`;
-
-const params = [
-    'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'fbclid',
-    'gclid', 'igshid', 'ref', 'ref_src', 'source', 'si', 'ab_channel', 'is_from_webapp',
-    'sender_device'
-];
-   
-var loadedMappings = [];
+var settings;
 
 var entriesVisible = false;
+var paramsVisible = false;
 var entryCreationVisible = false;
 
 document.addEventListener('DOMContentLoaded', async () => {
+    settings = null;
+
     document.getElementById("entryHeader").addEventListener("click", () => {
         entriesVisible = !entriesVisible;
         document.getElementById("entryList").classList.toggle('open', entriesVisible);
     })
 
-    document.getElementById("entryCreation").addEventListener("click", () => {
-        entryCreationVisible = !entryCreationVisible;
-        document.getElementById("entryCreationButtons").classList.toggle('open', entryCreationVisible);
+    document.getElementById("paramHeader").addEventListener("click", () => {
+        paramsVisible = !paramsVisible;
+        document.getElementById("paramList").classList.toggle('open', paramsVisible);
     })
 
     document.getElementById("entryCreationBtn").addEventListener("click", () => {
@@ -34,10 +22,34 @@ document.addEventListener('DOMContentLoaded', async () => {
         const value = document.getElementById("entryValue").value;
         const enabled = true;
         AddEntry(mask, value, enabled);
+        WriteEntry(mask, value, value);
+        chrome.runtime.sendMessage({ action: "saveConfig", settings: settings }, (response) => {
+            if (chrome.runtime.lastError) {
+                console.error("[BetterShare] Error: ", chrome.runtime.lastError.message);
+                return;
+            }
+        });
+    });
+
+    document.getElementById("paramCreationBtn").addEventListener("click", () => {
+        const value = document.getElementById("paramValue").value;
+        AddParam(value);
+        WriteParam(value);
+        chrome.runtime.sendMessage({ action: "saveConfig", settings: settings }, (response) => {
+            if (chrome.runtime.lastError) {
+                console.error("[BetterShare] Error: ", chrome.runtime.lastError.message);
+                return;
+            }
+        });
     });
 
     document.getElementById('saveBtn').addEventListener('click', async () => {
-        await SaveConfig();
+        chrome.runtime.sendMessage({ action: "saveConfig", settings: settings }, (response) => {
+            if (chrome.runtime.lastError) {
+                console.error("[BetterShare] Error: ", chrome.runtime.lastError.message);
+                return;
+            }
+        });
     });
 
     document.getElementById('resetBtn').addEventListener('click', async () => {
@@ -48,156 +60,129 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
         }
 
-        await ResetConfig(); 
-        await LoadConfig();  
+        chrome.runtime.sendMessage({ action: "resetConfig" }, (response) => {
+            if (chrome.runtime.lastError) {
+                console.error("[BetterShare] Error: ", chrome.runtime.lastError.message);
+                return;
+            }
 
-        for (let index = 0; index < loadedMappings.length; index++) {
-            const mapping = loadedMappings[index];
-            await AddEntryItemToPopup(mapping);
-        }
+            settings = {
+                mappings: response.loadedMappings,
+                params: response.loadedParams
+            };
+
+            settings.mappings.forEach(mapping => {
+                AddEntry(mapping.mask, mapping.value, mapping.value);
+            });
+
+            settings.params.forEach(param => {
+                AddParam(param);
+            })
+        });
     });
 
-    await LoadConfig();
-    if (loadedMappings.length <= 0) return;
-    
-    for (let index = 0; index < loadedMappings.length; index++) {
-        const mapping = loadedMappings[index];
-        await AddEntryItemToPopup(mapping);
-    }
+    chrome.runtime.sendMessage({ action: "loadConfig" }, (response) => {
+        if (chrome.runtime.lastError) {
+            console.error("[BetterShare] Error: ", chrome.runtime.lastError.message);
+            return;
+        }
+
+        settings = {
+            mappings: response.loadedMappings,
+            params: response.loadedParams
+        };
+
+        settings.mappings.forEach(mapping => {
+            AddEntry(mapping.mask, mapping.value, mapping.value);
+        });
+
+        settings.params.forEach(param => {
+            AddParam(param);
+        })
+    });
 });
 
-async function ResetConfig() {
-    var data = {};
-    console.log("[BetterShare] Resetting config data");
-    data.mappings = defaultMappings;
-    browser.storage.local.set(data, () => {});
+function AddParam(param) {
+    const container = document.getElementById("paramList");
+    if (document.getElementById(param)) return;
+    
+    const holder = document.createElement('div');
+    holder.className = "entryItem";
+    holder.id = param;
+    container.appendChild(holder);
+
+    const entryHeaderText = document.createElement('p');
+    entryHeaderText.textContent = param;
+    holder.appendChild(entryHeaderText);
+
+    const entryRemove = document.createElement('button');
+    entryRemove.className = "entryRemove";
+    entryRemove.id = `${param}RemoveButton`;    
+    entryRemove.addEventListener("click", () => {
+        RemoveParam(param);
+        console.log(settings.params);
+        holder.remove();
+    });
+    holder.appendChild(entryRemove);
 }
 
-async function SaveConfig() {
-    var data = {};
 
-    var rawString = "";
-    for (let index = 0; index < loadedMappings.length; index++) {
-        const mapping = loadedMappings[index];
-        rawString += `${mapping.mask}:${mapping.value}:${mapping.enabled}\n`;
-    }
-    console.log("[BetterShare] Saving config data");
-    data.mappings = rawString;
-    browser.storage.local.set(data, () => {});
+function AddEntry(mask, value, enabled) {
+    
+    const container = document.getElementById("entryList");
+    if (document.getElementById(mask)) return;
+
+    const holder = document.createElement('div');
+    holder.className = "entryItem";
+    holder.id = mask;
+    container.appendChild(holder);
+    
+    const entryHeaderText = document.createElement('p');
+    entryHeaderText.textContent = mask;
+    holder.appendChild(entryHeaderText);
+
+    const entryValue = document.createElement('input');
+    entryValue.type = 'text';
+    entryValue.value = value;
+    entryValue.addEventListener("change", () => {
+        const value = entryValue.value;
+        //WriteToEntry(mapping.mask, "value", value);
+    });
+    holder.appendChild(entryValue);
+
+    const entryRemove = document.createElement('button');
+    entryRemove.className = "entryRemove";
+    entryRemove.id = `${mask}RemoveButton`;    
+    entryRemove.addEventListener("click", () => {
+        RemoveEntry(mask);
+        holder.remove();
+    });
+    holder.appendChild(entryRemove);
 }
 
-async function AddEntry(mask, value, enabled) {
-    if (await EntryExists(mask)) return;
-
-    const data = { 
-        "mask": mask,
-        "value": value,
-        "enabled": enabled
-    }
-
-    loadedMappings.push(data);  
-    AddEntryItemToPopup(data);
+function RemoveEntry(mask) {
+    settings.mappings = settings.mappings.filter(entry => entry.mask !== mask);
 }
 
-async function RemoveEntry(key) {
-    loadedMappings = loadedMappings.filter(entry => entry.mask !== key);
+function RemoveParam(param) {
+    settings.params = settings.params.filter(entry => entry !== param);
 }
 
-async function EntryExists(key) {
-    return loadedMappings.some(entry => entry.mask === key);
-}
+function WriteEntry(mask, value, enabled) {
+    const entry = settings.mappings.find(entry => entry.mask === mask);
+    if (!entry) {
+        settings.mappings.push({mask: mask, value: value, enabled: true});
 
-async function WriteToEntry(mask, key, value) {
-    const entry = loadedMappings.find(entry => entry.mask === mask);
-    if (entry) {
-        entry[key] = value;
         return true;
     }
     return false;
 }
 
-async function LoadConfig() {
-    loadedMappings = [];
-
-    const settings = await new Promise(resolve => {
-        chrome.storage.local.get(['mappings'], resolve);
-    });
-
-    const mappings = settings.mappings;
-    
-    mappings.split("\n").forEach(map => {
-        var values = map.split(":");
-        var mask = values[0];
-        var value = values[1];
-        var enabled = values[2];
-
-        if (mask === undefined) return;
-        if (mask === undefined) return;
-        if (enabled === undefined) return;
-
-        const data = { 
-            "mask": mask,
-            "value": value,
-            "enabled": enabled
-        }
-
-        loadedMappings.push(data);
-    });
-
-    console.log(loadedMappings);
-}
-
-async function AddEntryItemToPopup(mapping) {
-    const container = document.getElementById("entryList");
-    const holder = document.createElement('div');
-    holder.className = "entryItem";
-    container.appendChild(holder);
-
-    const entryHeader = document.createElement('div');
-    entryHeader.className = "entryItemHeader";
-    holder.appendChild(entryHeader);
-
-    const entryHeaderText = document.createElement('p');
-    entryHeaderText.textContent = mapping.mask;
-    entryHeader.appendChild(entryHeaderText);
-    entryHeader.addEventListener("click", function() {
-        if (holder.classList.contains("open")) {
-            holder.classList.remove("open");
-        } else {
-            holder.classList.add("open");
-        }
-    });  
-    
-    const entryOptions = document.createElement('div');
-    entryOptions.className = 'entryOptions';
-    holder.appendChild(entryOptions);
-    
-    const entryValue = document.createElement('input');
-    entryValue.type = 'text';
-    entryValue.value = mapping.value;
-    entryValue.addEventListener("change", () => {
-        const value = textInput.value;
-        WriteToEntry(mapping.mask, "value", value);
-    });
-    entryOptions.appendChild(entryValue);
-
-    //
-    const entryEnabled = document.createElement('input');
-    entryEnabled.type = 'checkbox';
-    entryEnabled.className = "entryEnabled";
-    entryEnabled.id = `${mapping.mask}Enabled`;
-    entryEnabled.addEventListener("change", () => {
-        const enabled = entryEnabled.checked;
-        WriteToEntry(mapping.mask, "enabled", enabled);
-    })
-    entryOptions.appendChild(entryEnabled);
-
-    const entryRemove = document.createElement('button');
-    entryRemove.className = "entryRemove";
-    entryRemove.id = `${mapping.mask}RemoveButton`;    
-    entryRemove.addEventListener("click", () => {
-        RemoveEntry(mapping.mask);
-        holder.remove();
-    });
-    entryOptions.appendChild(entryRemove);
+function WriteParam(value) {
+    const entry = settings.params.find(entry => entry === value);
+    if (!entry) {
+        settings.params.push(value);
+        return true;
+    }
+    return false;
 }

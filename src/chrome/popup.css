@@ -1,6 +1,11 @@
 * {
   font-family: 'Segoe UI', Tahoma, sans-serif;
   color: #ffffff;
+  scrollbar-width: none;
+}
+
+p {
+  flex-grow: 1;
 }
 
 body {
@@ -23,6 +28,7 @@ form label {
 
 input[type="text"] {
   width: 50%;
+  height: 32px;
   padding: 8px;
   font-size: 14px;
   background-color: #2d2d2d;
@@ -61,11 +67,11 @@ input[type="text"]:hover {
 
 button {
   flex: 1;
-  font-size: 14px;
   border-radius: 4px;
   cursor: pointer;
-  margin-right: 8px;
   transition: background-color 0.3s ease;
+  border-style: solid;
+  border: 1px solid #444;
 }
 
 button:last-child {
@@ -79,6 +85,16 @@ button:last-child {
 }
 
 #entryCreationBtn:hover {
+  background-color: #1a85d6;
+}
+
+#paramCreationBtn {
+  background-color: #3ea6ff;
+  border: none;
+  transition: border-color 0.3s ease;
+}
+
+#paramCreationBtn:hover {
   background-color: #1a85d6;
 }
 
@@ -127,6 +143,8 @@ button:last-child {
 }
 
 .entryList {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   overflow: hidden;
   max-height: 0;
   transition: max-height 0.3s ease;
@@ -156,11 +174,13 @@ button:last-child {
 }
 
 .entryItem  {
+  gap: 4px;
   display: flex;
+  align-items: center;
   padding: 4px;
   border: 1px solid #444;
   border-radius: 4px;
-  flex-direction: column;
+  flex-direction: row;
   transition: border-color 0.3s ease;
 }
 

@@ -5,30 +5,48 @@
   <link rel="stylesheet" href="popup.css" />
 </head>
 <body style="display: flex; flex-direction: column; gap: 4px;">
-  <h1>BetterShare v1.0.3</h1>
+  <h1>BetterShare v1.1.0</h1>
+
   <div class="piece">
     <div class="entryHeader" id="entryHeader">
-      <h1>Entries</h1>
+      <h1>Masks</h1>
     </div>
     <div class="entryList" id="entryList"></div>
   </div>
+
+  <div class="piece">
+    <div style="gap: 4px; display: flex; flex-direction: column;">
+      <div style="display: flex; flex-direction: row; gap: 4px;"> 
+        <input type="text" id="entryMask" placeholder="url match" value=""/>
+        <input type="text" id="entryValue" placeholder="url replacement" value=""/>
+      </div>
+      <button style="flex-grow: 1;" id="entryCreationBtn">Create Url Replacement Entry</button>
+    </div>
+  </div>
+
+  <div class="piece">
+    <div class="entryHeader" id="paramHeader">
+      <h1>Search Parameters</h1>
+    </div>
+    <div class="entryList" id="paramList"></div>
+  </div>
   
   <div class="piece">
-    <div class="entryCreation" id="entryCreation">
-      <h1>Entry Creation</h1>
-    </div>
-    <div class="entryCreationButtons" id="entryCreationButtons" style="gap: 4px;">
-      <div style="display: flex; flex-direction: row; gap: 4px;"> 
-        <input type="text" id="entryMask" value="twitter.com"/>
-        <input type="text" id="entryValue" value="fxtwitter.com"/>
+    <div style="gap: 4px; display: flex; flex-direction: column;">
+      <div style="display: flex; gap: 4px;"> 
+        <input style="flex-grow: 1;" type="text" id="paramValue" placeholder="url parameter" value=""/>
       </div>
-      <button id="entryCreationBtn">Create</button>
+      <button style="flex-grow: 1;" id="paramCreationBtn">Create Url Parameter Entry</button>
     </div>
   </div>
-  <div class="buttons">
-    <button type="button" id="saveBtn">Save</button>
-    <button type="button" id="resetBtn">Reset</button>
-  </div>
+    <div class="piece">
+
+    <div class="buttons" style="gap: 2px;">
+      <button type="button" id="saveBtn">Save</button>
+      <button type="button" id="resetBtn">Reset</button>
+    </div>
+    </div>
+
   <script src="popup.js"></script>
 </body>
 </html>
