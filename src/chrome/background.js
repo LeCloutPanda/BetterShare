@@ -17,12 +17,22 @@ const defaultParams = [
 var loadedMappings = [];
 var loadedParams = [];
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener(async (details) => {
+    if (details.reason == "install") 
+    {
+        chrome.storage.local.set({ mappings: defaultMappings, params: defaultParams.join(":") }, () => {});
+        await loadConfig();
+    }
+
     chrome.contextMenus.create({
         id: "bettershare.copypageurl",
         title: "[Better Share] Copy page url",
         contexts: ["page"]
     });
+    });
+
+chrome.runtime.onStartup.addListener(async () => {
+    await loadConfig();
 });
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
@@ -40,11 +50,6 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
             console.error("[BetterShare] Error: ", err);
         }
     }
-});
-
-
-chrome.runtime.onInstalled.addListener((details) => {
-    if (details.reason == "install") chrome.storage.local.set({ mappings: defaultMappings, params: defaultParams.join(":") }, () => {});
 });
 
 chrome.runtime.onMessage.addListener(async (request, sender, sendResponse) => {
