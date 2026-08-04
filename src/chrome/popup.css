@@ -8,6 +8,13 @@ p {
   flex-grow: 1;
 }
 
+.material-symbols-outlined { 
+  font-variation-settings: 'FILL' 0, 
+  'wght' 400, 
+  'GRAD' 0, 
+  'opsz' 40
+}
+
 body {
   background-color: #1e1e1e;
   width: 300px;
@@ -207,14 +214,30 @@ button:last-child {
   max-width: 32px;         
 }
 
-.entryRemove {
-  width: 32px;              
-  height: 32px;        
-  margin: 0;        
-  max-width: 32px;       
-  background-color: #ff3e3e;       
+.entryRemove { 
+  width: 32px; 
+  height: 32px; 
+  margin: 0; 
+  max-width: 32px; 
+  background-color: #2d2d2d; 
+  border-color: #444;
+  transition: background-color 0.3s ease; 
+  display: flex; 
+  justify-content: center; 
+  align-items: center; 
+  cursor: pointer;
 }
 
-.entryRemove:hover {
-  background-color: #d61a1a;
+.entryRemove:hover { 
+  background-color: #971111; 
+    border-color: #d61a1a; 
+}
+
+.material-symbols-outlined { 
+  color: #444; 
+  transition: color 0.3s ease; 
+}
+
+.entryRemove:hover .material-symbols-outlined { 
+  color: #d61a1a; 
 }

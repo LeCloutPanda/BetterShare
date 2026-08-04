@@ -54,6 +54,8 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 
 chrome.runtime.onMessage.addListener(async (request, sender, sendResponse) => {
     if (request.action === "filterUrl" && request.clipboard) {
+        if (loadedMappings.length == 0 || loadedParams.length == 0) await loadConfig();
+
         if (!isValidHttpUrl(request.clipboard)) sendResponse({ url: request.clipboard }); ;
         
         filterUrl(request.clipboard).then((url) => {

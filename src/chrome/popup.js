@@ -157,6 +157,10 @@ function AddEntry(mask, value, enabled) {
         RemoveEntry(mask);
         holder.remove();
     });
+    const span = document.createElement("span");
+    span.className = "material-symbols-outlined"
+    span.innerHTML = "close";
+    entryRemove.appendChild(span);
     holder.appendChild(entryRemove);
 }
 
