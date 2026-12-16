@@ -1,170 +1,122 @@
-const defaultMappings = 
-`twitter.com:fxtwitter.com:true
-x.com:fxtwitter.com:true
-instagram.com:kkinstagram.com:true
-tumblr.com:tpmblr.com:true
-reddit.com:rxddit.com:true
-furaffinity.net:true
-bsky.app:fxbsky.app:true
-tiktok.com:vxtiktok.com:true`;
-
-const defaultParams = [
-    'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'fbclid',
-    'gclid', 'igshid', 'ref', 'ref_src', 'source', 'si', 'ab_channel', 'is_from_webapp',
-    'sender_device', 's'
-];
+if (typeof importScripts === "function") {
+    importScripts("/scripts/filter.js");
+}
+const { defaultMappings, defaultParams, parseMappings, parseParams, applyFilter } = BetterShareFilter;
 
 var loadedMappings = [];
 var loadedParams = [];
+var configPromise = null;
 
-browser.runtime.onInstalled.addListener(async (details) => {
+function ensureConfig() {
+    if (!configPromise) configPromise = loadConfig();
+    return configPromise;
+}
+
+chrome.storage.onChanged.addListener(() => { configPromise = null; });
+
+chrome.runtime.onInstalled.addListener(async (details) => {
     if (details.reason === "install") {
-        await browser.storage.local.set({ 
-            mappings: defaultMappings, 
-            params: defaultParams.join(":") 
+        await chrome.storage.local.set({
+            mappings: defaultMappings,
+            params: defaultParams.join(":")
         });
-        
-        await loadConfig();
     }
 
-    browser.contextMenus.create({
-        id: "bettershare.copypageurl",
-        title: "[Better Share] Copy page url",
-        contexts: ["page"]
+    chrome.contextMenus.removeAll(() => {
+        chrome.contextMenus.create({
+            id: "bettershare.copypageurl",
+            title: "[Better Share] Copy page url",
+            contexts: ["page"]
+        });
     });
 });
 
-browser.runtime.onStartup.addListener(async () => {
-    await loadConfig();
-});
+chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+    if (info.menuItemId !== "bettershare.copypageurl" || !tab?.id || !tab.url) return;
 
-browser.contextMenus.onClicked.addListener(async (info, tab) => {
-  switch (info.menuItemId) {
-    case "bettershare.copypageurl":
-        try {
-            const baseUrl = tab.url;       
-            const filteredUrl = await filterUrl(baseUrl);
+    try {
+        const filteredUrl = await filterUrl(tab.url);
 
-            browser.tabs.sendMessage(tab.id, { action: "copyToClipboard", content: filteredUrl }, (response) => {
-                if (browser.runtime.lastError) {
-                    console.error("[BetterShare] Error: ", browser.runtime.lastError.message);
-                }
-            });
-        } catch (err) {
-            console.error("[BetterShare] Error: ", err);
+        if (typeof importScripts !== "function") {
+            try {
+                await navigator.clipboard.writeText(filteredUrl);
+                return;
+            } catch (err) {
+                console.warn("[BetterShare] background copy failed, using content script:", err);
+            }
         }
-      break;
-  }
+
+        chrome.tabs.sendMessage(
+            tab.id,
+            { action: "copyToClipboard", content: filteredUrl },
+            { frameId: 0 },
+            () => {
+                if (chrome.runtime.lastError) {
+                    console.error("[BetterShare] Error: ", chrome.runtime.lastError.message);
+                }
+            }
+        );
+    } catch (err) {
+        console.error("[BetterShare] Error: ", err);
+    }
 });
 
-browser.runtime.onMessage.addListener(async (request, sender) => {
+chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+    if (request.action === "filterUrl" && request.clipboard) {
+        filterUrl(request.clipboard)
+            .then((url) => sendResponse({ url }))
+            .catch(() => sendResponse({ url: request.clipboard }));
+        return true;
+    }
+
     if (request.action === "loadConfig") {
-        await loadConfig();
-        return { loadedMappings, loadedParams };
+        configPromise = null;
+        ensureConfig().then(() => sendResponse({ loadedMappings, loadedParams }));
+        return true;
     }
 
     if (request.action === "resetConfig") {
-        await ResetConfig();
-        await loadConfig();
-        return { loadedMappings, loadedParams };
+        resetConfig()
+            .then(() => { configPromise = null; return ensureConfig(); })
+            .then(() => sendResponse({ loadedMappings, loadedParams }));
+        return true;
     }
 
     if (request.action === "saveConfig" && request.settings) {
         loadedMappings = request.settings.mappings;
         loadedParams = request.settings.params;
-
-        await SaveConfig();
-        return { success: true };
-    }
-
-    if (request.action === "filterUrl" && request.clipboard) {
-        if (!isValidHttpUrl(request.clipboard)) {
-            return { url: request.clipboard };
-        }
-
-        try {
-            const url = await filterUrl(request.clipboard);
-            return { url };
-        } catch (err) {
-            console.error(err);
-            return { url: request.clipboard };
-        }
+        saveConfig().then(() => sendResponse({ success: true }));
+        return true;
     }
 });
 
-async function SaveConfig() {  
-    var rawMappings = "";
-    for (let index = 0; index < loadedMappings.length; index++) {
-        const mapping = loadedMappings[index];
+async function saveConfig() {
+    let rawMappings = "";
+    for (const mapping of loadedMappings) {
         rawMappings += `${mapping.mask}:${mapping.value}:${mapping.enabled}\n`;
     }
-    
-    browser.storage.local.set({ mappings: rawMappings, params: loadedParams.join(":") }, () => {});
+
+    await chrome.storage.local.set({ mappings: rawMappings, params: loadedParams.join(":") });
     console.log("[BetterShare] Saved config data");
 }
 
-
 async function loadConfig() {
-    loadedMappings = [];
-    loadedParams = [];
+    const settings = await chrome.storage.local.get(["mappings", "params"]);
 
-    const settings = await browser.storage.local.get(['mappings', 'params']);
-
-    const mappings = settings.mappings;
-    mappings.split("\n").forEach(map => {
-        var values = map.split(":");
-        var mask = values[0];
-        var value = values[1];
-        var enabled = values[2];
-
-        if (mask === undefined) return;
-        if (mask === undefined) return;
-        if (enabled === undefined) return;
-
-        const data = { 
-            "mask": mask,
-            "value": value,
-            "enabled": enabled
-        }
-
-        loadedMappings.push(data);
-    });
-
-    loadedParams = settings.params.split(":");
+    loadedMappings = parseMappings(settings.mappings ?? defaultMappings);
+    loadedParams = parseParams(settings.params ?? defaultParams.join(":"));
     console.log("[BetterShare] Loaded config data");
 }
 
-async function ResetConfig() {
-    await browser.storage.local.set({ mappings: defaultMappings, params: defaultParams.join(":") });
+async function resetConfig() {
+    await chrome.storage.local.set({
+        mappings: defaultMappings,
+        params: defaultParams.join(":")
+    });
     console.log("[BetterShare] Reset config data");
 }
 
 async function filterUrl(baseUrl) {
-    try {
-        if (loadedMappings.length == 0 || loadedParams.length == 0) await loadConfig();
-
-        const url = new URL(baseUrl);
-        
-        for (const proxy of loadedMappings) {
-            if (proxy.enabled === "true" && url.hostname.includes(proxy.mask)) {
-                url.hostname = url.hostname.replace(proxy.mask, proxy.value);
-                break;
-            }
-        }
-
-        for (const key of [...url.searchParams.keys()]) {
-            if (loadedParams.includes(key)) {
-                url.searchParams.delete(key);
-            }
-        }
-
-        return url.toString();
-    } catch (err) {
-        console.error("[BetterShare] Failed to filter Url: ", err);
-        return baseUrl;
-    }
-}
-
-function isValidHttpUrl(url) {
-    return /^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(url);
+    await ensureConfig();
+    return applyFilter(baseUrl, loadedMappings, loadedParams);
 }

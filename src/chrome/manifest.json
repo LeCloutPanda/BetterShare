@@ -1,18 +1,29 @@
 {
   "manifest_version": 3,
-  "name": "Better Share",
-  "description": "An extension that just cleans up urls for embeding and also allows stripping of tracking data.",
-  "version": "1.1.2",
-  "action": { "default_popup": "popup.html", "default_icon": "logo.png" },
-  "permissions": [ "clipboardRead", "clipboardWrite", "activeTab", "storage", "tabs", "scripting", "contextMenus" ],
+  "name": "BetterShare",
+  "version": "1.1",
+  "permissions": ["contextMenus", "storage", "clipboardWrite"],
+  "background": {
+    "service_worker": "scripts/background.js"
+  },
   "content_scripts": [
     {
-      "js": ["content.js"],
-      "matches": ["http://*/*", "https://*/*", "file://*/*"]
+      "matches": ["<all_urls>"],
+      "js": ["scripts/filter.js", "scripts/content.js"],
+      "all_frames": true,
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["<all_urls>"],
+      "js": ["scripts/inject.js"],
+      "world": "MAIN",
+      "all_frames": true,
+      "run_at": "document_start"
     }
   ],
-  "background": {
-    "service_worker": "background.js",
-    "type": "module"
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "BetterShare",
+    "default_icon": "./logo.png"
   }
 }

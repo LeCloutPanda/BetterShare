@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>BetterShare Settings</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=close" />
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="title">
+    <h1>BetterShare</h1>
+    <span class="version">v1.1.2</span>
+  </header>
+
+  <section class="panel">
+    <div class="entryHeader" id="entryHeader">
+      <h2>Domain replacements</h2>
+    </div>
+    <div class="entryList" id="entryList"></div>
+    <div class="addRow">
+      <input type="text" id="entryMask" placeholder="match" aria-label="Domain to match" />
+      <input type="text" id="entryValue" placeholder="replace with" aria-label="Replacement domain" />
+      <button type="button" id="entryCreationBtn">Add</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="entryHeader" id="paramHeader">
+      <h2>Stripped parameters</h2>
+    </div>
+    <div class="entryList" id="paramList"></div>
+    <div class="addRow single">
+      <input type="text" id="paramValue" placeholder="parameter name" aria-label="Parameter name" />
+      <button type="button" id="paramCreationBtn">Add</button>
+    </div>
+  </section>
+
+  <footer class="actions">
+    <button type="button" id="resetBtn">Reset</button>
+    <button type="button" id="saveBtn" class="primary">Save</button>
+  </footer>
+
+  <script src="scripts/popup.js"></script>
+</body>
+</html>

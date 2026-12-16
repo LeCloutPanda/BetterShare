@@ -1,0 +1,66 @@
+var BetterShareFilter = (() => {
+    const defaultMappings =
+    `twitter.com:fxtwitter.com:true
+    x.com:fxtwitter.com:true
+    tumblr.com:tpmblr.com:true
+    reddit.com:rxddit.com:true
+    furaffinity.net:fxfuraffinity.net:true
+    bsky.app:fxbsky.app:true
+    tiktok.com:vxtiktok.com:true`;
+
+    const defaultParams = [
+        'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'fbclid',
+        'gclid', 'igshid', 'ref', 'ref_src', 'source', 'si', 'ab_channel', 'is_from_webapp',
+        'sender_device', 's', 'a'
+    ];
+
+    function parseMappings(raw) {
+        const result = [];
+        for (const line of (raw || "").split("\n")) {
+            const [mask, value, enabled] = line.trim().split(":");
+            if (!mask || !value || enabled === undefined) continue;
+            result.push({ mask, value, enabled });
+        }
+        return result;
+    }
+
+    function parseParams(raw) {
+        return (raw || "").split(":").filter(Boolean);
+    }
+
+    function applyFilter(baseUrl, mappings, params) {
+        let url;
+        try {
+            url = new URL(baseUrl);
+        } catch {
+            return baseUrl;
+        }
+
+        let changed = false;
+        const host = url.hostname;
+
+        for (const proxy of mappings) {
+            if (String(proxy.enabled) !== "true") continue;
+            if (host === proxy.mask || host.endsWith("." + proxy.mask)) {
+                url.hostname = host.slice(0, host.length - proxy.mask.length) + proxy.value;
+                changed = true;
+                break;
+            }
+        }
+
+        for (const key of [...url.searchParams.keys()]) {
+            if (params.includes(key)) {
+                url.searchParams.delete(key);
+                changed = true;
+            }
+        }
+
+        return changed ? url.toString() : baseUrl;
+    }
+
+    function isBareUrl(text) {
+        return /^https?:\/\/\S+$/i.test((text || "").trim());
+    }
+
+    return { defaultMappings, defaultParams, parseMappings, parseParams, applyFilter, isBareUrl };
+})();
