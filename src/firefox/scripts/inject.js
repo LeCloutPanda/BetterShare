@@ -21,6 +21,7 @@
         }
 
         let changed = false;
+        let stripAll = false;
         const host = url.hostname;
 
         for (const proxy of rules.mappings) {
@@ -28,14 +29,19 @@
             if (host === proxy.mask || host.endsWith("." + proxy.mask)) {
                 url.hostname = host.slice(0, host.length - proxy.mask.length) + proxy.value;
                 changed = true;
+                stripAll = proxy.stripAll;
                 break;
             }
         }
 
-        for (const key of [...url.searchParams.keys()]) {
-            if (rules.params.includes(key)) {
-                url.searchParams.delete(key);
-                changed = true;
+        if (stripAll) {
+            url.search = "";
+        } else {
+            for (const key of [...url.searchParams.keys()]) {
+                if (rules.params.includes(key)) {
+                    url.searchParams.delete(key);
+                    changed = true;
+                }
             }
         }
 

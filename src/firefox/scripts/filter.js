@@ -17,9 +17,9 @@ var BetterShareFilter = (() => {
     function parseMappings(raw) {
         const result = [];
         for (const line of (raw || "").split("\n")) {
-            const [mask, value, enabled] = line.trim().split(":");
+            const [mask, value, enabled, stripAll] = line.trim().split(":");
             if (!mask || !value || enabled === undefined) continue;
-            result.push({ mask, value, enabled });
+            result.push({ mask, value, enabled, stripAll: stripAll === "true" });
         }
         return result;
     }
@@ -37,6 +37,7 @@ var BetterShareFilter = (() => {
         }
 
         let changed = false;
+        let stripAll = false;
         const host = url.hostname;
 
         for (const proxy of mappings) {
@@ -44,14 +45,20 @@ var BetterShareFilter = (() => {
             if (host === proxy.mask || host.endsWith("." + proxy.mask)) {
                 url.hostname = host.slice(0, host.length - proxy.mask.length) + proxy.value;
                 changed = true;
+                stripAll = proxy.stripAll;
                 break;
             }
         }
 
-        for (const key of [...url.searchParams.keys()]) {
-            if (params.includes(key)) {
-                url.searchParams.delete(key);
-                changed = true;
+        if (stripAll) {
+            url.search = "";
+        } else {
+            // Firefox content scripts can't iterate searchParams.keys(), so loop over params instead.
+            for (const key of params) {
+                if (url.searchParams.has(key)) {
+                    url.searchParams.delete(key);
+                    changed = true;
+                }
             }
         }
 

@@ -1,12 +1,19 @@
 {
   "manifest_version": 3,
   "name": "BetterShare",
-  "version": "1.2",
+  "version": "1.2.1",
   "permissions": ["contextMenus", "storage", "clipboardWrite"],
   "host_permissions": ["<all_urls>"],
+  "icons": {
+    "128": "logo.png"
+  },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "BetterShare"
+    "default_title": "BetterShare",
+    "default_icon": { "128": "logo.png" },
+    "theme_icons": [
+      { "light": "logo.png", "dark": "logo-dark.png", "size": 128 }
+    ]
   },
   "background": {
     "service_worker": "scripts/background.js",
@@ -26,5 +33,14 @@
       "all_frames": true,
       "run_at": "document_start"
     }
-  ]
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "{905438c6-f91b-4429-9a3c-758eb199e6f9}",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
+  }
 }

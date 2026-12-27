@@ -95,6 +95,22 @@ function createRemoveButton(onClick) {
     return button;
 }
 
+function createToggle(text, title, checked, onChange) {
+    const label = document.createElement("label");
+    label.title = title;
+
+    const toggle = document.createElement("input");
+    toggle.type = "checkbox";
+    toggle.checked = checked;
+    toggle.addEventListener("change", () => {
+        onChange(toggle.checked);
+        saveSettings();
+    });
+
+    label.append(toggle, text);
+    return label;
+}
+
 function AddParam(param) {
     const container = document.getElementById("paramList");
 
@@ -115,6 +131,7 @@ function AddParam(param) {
 
 function AddEntry(mask, value) {
     const container = document.getElementById("entryList");
+    const entry = settings.mappings.find(m => m.mask === mask);
 
     const holder = document.createElement("div");
     holder.className = "entryItem";
@@ -128,8 +145,7 @@ function AddEntry(mask, value) {
     valueInput.type = "text";
     valueInput.value = value;
     valueInput.addEventListener("change", () => {
-        const entry = settings.mappings.find(m => m.mask === mask);
-        if (entry) entry.value = valueInput.value.trim();
+        entry.value = valueInput.value.trim();
     });
     holder.appendChild(valueInput);
 
@@ -137,6 +153,16 @@ function AddEntry(mask, value) {
         RemoveEntry(mask);
         holder.remove();
     }));
+
+    const toggles = document.createElement("div");
+    toggles.className = "entryToggles";
+    toggles.appendChild(createToggle("Enabled", "", entry.enabled === "true", (checked) => {
+        entry.enabled = String(checked);
+    }));
+    toggles.appendChild(createToggle("Strip all parameters", "Ignores the stripped parameters list. Breaks links that need them, like YouTube.", entry.stripAll, (checked) => {
+        entry.stripAll = checked;
+    }));
+    holder.appendChild(toggles);
 
     container.appendChild(holder);
 }
@@ -151,7 +177,7 @@ function RemoveParam(param) {
 
 function WriteEntry(mask, value) {
     if (settings.mappings.some(entry => entry.mask === mask)) return false;
-    settings.mappings.push({ mask: mask, value: value, enabled: "true" });
+    settings.mappings.push({ mask: mask, value: value, enabled: "true", stripAll: false });
     return true;
 }
 

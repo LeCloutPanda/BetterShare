@@ -32,10 +32,10 @@ chrome.runtime.onInstalled.addListener(async (details) => {
 });
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
-    if (info.menuItemId !== "bettershare.copypageurl" || !tab?.id || !tab.url) return;
+    if (info.menuItemId !== "bettershare.copypageurl" || !tab?.id || !info.pageUrl) return;
 
     try {
-        const filteredUrl = await filterUrl(tab.url);
+        const filteredUrl = await filterUrl(info.pageUrl);
 
         if (typeof importScripts !== "function") {
             try {
@@ -93,7 +93,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 async function saveConfig() {
     let rawMappings = "";
     for (const mapping of loadedMappings) {
-        rawMappings += `${mapping.mask}:${mapping.value}:${mapping.enabled}\n`;
+        rawMappings += `${mapping.mask}:${mapping.value}:${mapping.enabled}:${mapping.stripAll}\n`;
     }
 
     await chrome.storage.local.set({ mappings: rawMappings, params: loadedParams.join(":") });
